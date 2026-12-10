@@ -91,7 +91,12 @@ def check(path: pathlib.Path) -> list[str]:
 
     join_key = spec.get('join_key') if spec['shape'] == 'two_feed' else None
     for feed, mapping in spec['mapping'].items():
-        if not isinstance(mapping, dict) or not mapping:
+        if not isinstance(mapping, dict):
+            problems.append(
+                f'`mapping.{feed}` is {type(mapping).__name__} — expected a block mapping each domain column to its source column'
+            )
+            continue
+        if not mapping:
             problems.append(f'mapping.{feed} is empty')
             continue
         if 'animal_id' not in mapping:
