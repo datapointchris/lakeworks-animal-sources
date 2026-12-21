@@ -62,8 +62,9 @@ CI runs the same validator on every push to `main` and on every pull request.
 | `contract` | The path of the feed's contract file, relative to this repo | the validator, which refuses a path that names no file |
 | `notes` | What would make a number from this source wrong | people |
 
-The validator requires every key except `schedule`, `join_key`, `contract` and `notes`. It requires
-`join_key` for `two_feed` and refuses it for `one_row`.
+`SPEC_KEYS` in `validate_sources.py` lists every key a spec may carry and marks which are required.
+The validator refuses a key it does not list. It requires `join_key` for `two_feed` and refuses it
+for `one_row`.
 
 `adapter`, `endpoint`, `discovery`, `watermark` and `schedule` describe the fetch, for an ingestion
 worker configured by one spec and nothing else. No lakeworks repo implements that worker. The
@@ -124,6 +125,7 @@ file and what to fix in it.
 
 Parsing is not the bar. The validator checks:
 
+- every key against `SPEC_KEYS`, refusing a key it does not list and a required key that is missing
 - `adapter`, `shape` and the watermark strategy against the values it accepts
 - `source_id` against the file name
 - `join_key` against the shape, and against every feed's mapping
@@ -132,8 +134,9 @@ Parsing is not the bar. The validator checks:
 - that `mapping` is a block with one entry per feed
 - that every feed's mapping is a non-empty block and maps `animal_id`
 
-A key added to the spec format gets its check in the same change. The validator ignores a key it
-does not know, so `contracts:` written for `contract:` prints `ok` and its path is never opened.
+A key added to the spec format goes into `SPEC_KEYS`, with its check, in the same change. A key
+missing from `SPEC_KEYS` is refused, so `contracts:` written for `contract:` fails rather than
+printing `ok` with its path never opened.
 
 The accepted values live in the script rather than in the shared platform library. They move there
 when a second domain needs the same schema.

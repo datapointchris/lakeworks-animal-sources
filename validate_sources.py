@@ -17,15 +17,28 @@ import yaml
 ADAPTERS = {'socrata', 'opendatasoft', 'arcgis', 'ckan', 'http_file', 'api_oauth2'}
 SHAPES = {'two_feed', 'one_row'}
 WATERMARK_STRATEGIES = {'field', 'full_snapshot', 'manifest'}
-REQUIRED = (
-    'source_id',
-    'domain',
-    'adapter',
-    'enabled',
-    'endpoint',
-    'shape',
-    'mapping',
-)
+
+# Every top-level key a spec may carry. A required key maps to what it must hold, which the
+# validator prints when a spec lacks it. An optional key maps to None. A key outside this table is
+# refused, so a misspelt key fails rather than being silently ignored.
+SPEC_KEYS: dict[str, str | None] = {
+    'source_id': '`<domain>.<file stem>`',
+    'domain': 'the lakeworks domain',
+    'adapter': f'one of {sorted(ADAPTERS)}',
+    'enabled': 'whether conform takes the source',
+    'endpoint': "the portal's base URL",
+    # Dataset ids resolved at runtime is the rule; a pinned id fails as an empty result rather than
+    # an error, so the pipeline stays green while the table stops growing.
+    'discovery': 'a block naming each feed as the catalog lists it — dataset ids are never pinned',
+    'watermark': f'a block with `strategy` set to one of {sorted(WATERMARK_STRATEGIES)}',
+    'schedule': None,
+    'shape': f'one of {sorted(SHAPES)}',
+    'join_key': None,
+    'mapping': 'a block with one entry per feed',
+    'contract': None,
+    'notes': None,
+}
+REQUIRED = tuple(key for key, expected in SPEC_KEYS.items() if expected is not None)
 
 
 def check(path: pathlib.Path) -> list[str]:
@@ -45,7 +58,8 @@ def check(path: pathlib.Path) -> list[str]:
     if not isinstance(spec, dict):
         return ['top level is not a mapping']
 
-    problems = [f'missing required key `{key}`' for key in REQUIRED if key not in spec]
+    problems = [f'missing required key `{key}` — expected {SPEC_KEYS[key]}' for key in REQUIRED if key not in spec]
+    problems += [f'unknown key `{key}` — expected one of {list(SPEC_KEYS)}' for key in spec if key not in SPEC_KEYS]
     if problems:
         return problems
 
@@ -58,11 +72,9 @@ def check(path: pathlib.Path) -> list[str]:
     if spec['source_id'] != f'{spec["domain"]}.{path.stem}':
         problems.append(f'source_id `{spec["source_id"]}` does not match `{spec["domain"]}.{path.stem}`')
 
-    watermark = spec.get('watermark')
+    watermark = spec['watermark']
     strategies = sorted(WATERMARK_STRATEGIES)
-    if watermark is None:
-        problems.append(f'missing `watermark` block — expected `watermark.strategy` set to one of {strategies}')
-    elif not isinstance(watermark, dict):
+    if not isinstance(watermark, dict):
         problems.append(f'`watermark` is {type(watermark).__name__} — expected a block with `strategy` set to one of {strategies}')
     elif 'strategy' not in watermark:
         problems.append(f'`watermark` block has no `strategy` — expected `watermark.strategy` set to one of {strategies}')
@@ -75,11 +87,6 @@ def check(path: pathlib.Path) -> list[str]:
         problems.append('shape is two_feed but no join_key is declared')
     if spec['shape'] == 'one_row' and 'join_key' in spec:
         problems.append('shape is one_row but a join_key is declared — it would never be used')
-
-    # Dataset ids resolved at runtime is the rule; a pinned id fails as an empty result rather than
-    # an error, so the pipeline stays green while the table stops growing.
-    if 'discovery' not in spec:
-        problems.append('no discovery block — dataset ids must be resolved at runtime, never pinned')
 
     contract = spec.get('contract')
     if contract is not None and not (path.parent / str(contract)).is_file():

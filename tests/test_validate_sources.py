@@ -49,6 +49,7 @@ def _no_animal_id(spec):
 # key a person edits to fix it.
 REFUSALS = [
     pytest.param(_drop('endpoint'), 'endpoint', id='missing-required-key'),
+    pytest.param(_set('contracts', 'contracts/intake.yaml'), 'contracts', id='unknown-key'),
     pytest.param(_set('adapter', 'ftp'), 'adapter', id='unknown-adapter'),
     pytest.param(_set('shape', 'three_feed'), 'shape', id='unknown-shape'),
     pytest.param(_set('source_id', 'animal.other'), 'source_id', id='source-id-mismatch'),
