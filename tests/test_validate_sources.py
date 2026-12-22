@@ -1,14 +1,15 @@
-"""The validator refuses each malformed spec on its own branch, and passes every committed spec."""
+"""The validator refuses each malformed spec on its own branch.
+
+The committed specs have no case here, because `validate_sources.py` itself checks every one, in
+`task test` and in CI.
+"""
 
 import copy
-import pathlib
 
 import pytest
 import yaml
 
 from validate_sources import check
-
-ROOT = pathlib.Path(__file__).parent.parent
 
 VALID = {
     'source_id': 'animal.demo',
@@ -78,8 +79,3 @@ def test_refuses_a_broken_spec_once_naming_its_key(tmp_path, mutate, names):
 
     assert len(problems) == 1, problems
     assert names in problems[0]
-
-
-@pytest.mark.parametrize('path', sorted(ROOT.glob('*.yml')), ids=lambda p: p.name)
-def test_committed_spec_is_valid(path):
-    assert check(path) == []
