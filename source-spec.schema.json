@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/datapointchris/lakeworks-animal-sources/source-spec.schema.json",
+  "schema_version": 1,
+  "title": "Lakeworks animal source spec",
+  "description": "One shelter data source: where its feeds live and how their columns map onto the animal domain's event model. validate_sources.py and lakeworks-animal-conform both validate every spec against this file, so a spec this accepts is one conform can read.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source_id", "domain", "adapter", "enabled", "endpoint", "discovery", "watermark", "shape", "mapping"],
+  "properties": {
+    "source_id": {
+      "description": "`<domain>.<file stem>`, so austin.yml is `animal.austin`. The validator compares it with the file name, which a schema cannot see.",
+      "type": "string",
+      "minLength": 1
+    },
+    "domain": {
+      "description": "The lakeworks domain.",
+      "const": "animal"
+    },
+    "adapter": {
+      "description": "The portal dialect.",
+      "enum": ["api_oauth2", "arcgis", "ckan", "http_file", "opendatasoft", "socrata"]
+    },
+    "enabled": {
+      "description": "Whether conform takes the source. A disabled spec is still validated.",
+      "type": "boolean"
+    },
+    "endpoint": {
+      "description": "The portal's base URL.",
+      "type": "string",
+      "pattern": "^https?://"
+    },
+    "discovery": {
+      "description": "How each feed is found in the portal's catalog. Dataset ids are resolved there on every fetch and never pinned, because a pinned id fails as an empty result rather than an error.",
+      "type": "object",
+      "minProperties": 1
+    },
+    "watermark": {
+      "description": "How incrementality works for this source.",
+      "type": "object",
+      "required": ["strategy"],
+      "properties": {
+        "strategy": {
+          "enum": ["field", "full_snapshot", "manifest"]
+        }
+      }
+    },
+    "schedule": {
+      "description": "When the source is fetched, as an EventBridge cron expression.",
+      "type": "string"
+    },
+    "shape": {
+      "description": "How the source lays out intake and outcome. A value conform's Shape enum lacks fails here rather than in a Glue run.",
+      "enum": ["two_feed", "one_row"]
+    },
+    "join_key": {
+      "description": "The domain column a two_feed source's feeds join on. Each feed's mapping must name it, which the validator checks because a schema cannot compare a value with another key's keys.",
+      "type": "string",
+      "minLength": 1
+    },
+    "mapping": {
+      "description": "Per feed, each domain column and the source column it comes from. Conform reads feeds by name, and the shape decides which names it reads.",
+      "type": "object"
+    },
+    "contract": {
+      "description": "The path of the feed's contract file, relative to this repo. The validator checks that it names a file.",
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "description": "What would make a number from this source wrong.",
+      "type": "string"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": { "shape": { "const": "two_feed" } },
+        "required": ["shape"]
+      },
+      "then": {
+        "required": ["join_key"],
+        "properties": {
+          "mapping": {
+            "required": ["intake", "outcome"],
+            "additionalProperties": false,
+            "properties": {
+              "intake": { "$ref": "#/$defs/feed", "required": ["event_at"] },
+              "outcome": { "$ref": "#/$defs/feed", "required": ["event_at"] }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": { "shape": { "const": "one_row" } },
+        "required": ["shape"]
+      },
+      "then": {
+        "properties": {
+          "join_key": {
+            "description": "a one_row source joins nothing, so it carries no join_key",
+            "not": {}
+          },
+          "mapping": {
+            "required": ["combined"],
+            "additionalProperties": false,
+            "properties": {
+              "combined": {
+                "$ref": "#/$defs/feed",
+                "required": [
+                  "intake_at",
+                  "outcome_at",
+                  "intake_type_raw",
+                  "intake_condition_raw",
+                  "outcome_type_raw",
+                  "outcome_subtype_raw"
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "feed": {
+      "description": "One feed's mapping, from domain column to source column. Every feed maps animal_id, because nothing downstream can key a row without it.",
+      "type": "object",
+      "required": ["animal_id"],
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    }
+  }
+}

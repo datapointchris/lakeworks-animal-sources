@@ -2,8 +2,8 @@
 
 The README owns what a spec holds and which code reads each key. It also says why dataset ids are
 never pinned, why `notes` is part of the data, what the validator checks, and when `shape` earns a
-third value. Read it before editing a spec or the validator. This file holds only what the README
-does not.
+third value. Read it before editing a spec, `source-spec.schema.json` or the validator. This file
+holds only what the README does not.
 
 ## Sources are data, not code
 
@@ -14,8 +14,8 @@ branch that names a source.
 If a source seems to need a code change, look first at the shape it introduced. A per-source branch
 anywhere is the failure this layout exists to prevent.
 
-A portal's dialect belongs in its adapter, never in a branch keyed on a source. `ADAPTERS` in
-`validate_sources.py` holds the dialects a spec may name.
+A portal's dialect belongs in its adapter, never in a branch keyed on a source. The `adapter` enum
+in `source-spec.schema.json` holds the dialects a spec may name.
 
 ## Every root `*.yml` is a spec
 

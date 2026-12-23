@@ -21,4 +21,4 @@ jobs:
         with:
           version: "0.12.24"
 
-      - run: uv run --with pyyaml python validate_sources.py
+      - run: uv run python validate_sources.py

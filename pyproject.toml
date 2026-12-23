@@ -3,9 +3,12 @@ name = "lakeworks-animal-sources"
 version = "0.1.0"
 description = "Shelter data source specifications for the lakeworks animal domain, and the validator that gates them."
 requires-python = ">=3.11"
-dependencies = ["pyyaml>=6.0"]
+dependencies = [
+    "jsonschema>=4.18",
+    "pyyaml>=6.0",
+]
 
-# Nothing is built from this repo. The [project] table exists so the validator's one dependency is
+# Nothing is built from this repo. The [project] table exists so the validator's dependencies are
 # declared and locked; everything below is shared tool configuration, owned by
 # the toolchain generator.
 [tool.hatch.build.targets.wheel]
