@@ -7,6 +7,10 @@ on:
     branches: [main]
   pull_request:
 
+# The job checks out and validates YAML, and writes nothing.
+permissions:
+  contents: read
+
 jobs:
   specs:
     runs-on: ubuntu-26.04
