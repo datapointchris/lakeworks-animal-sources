@@ -141,7 +141,8 @@ Parsing is not the bar. `source-spec.schema.json` checks:
 The validator adds three checks, because a schema cannot see what each one reads:
 
 - `source_id` against the file name
-- that a `contract`, where a spec gives one, names a file in this repo
+- that a `contract`, where a spec gives one, names a file that exists, resolved from the repo root. A path
+  that leads outside the repo passes when its file exists.
 - that `join_key` is a domain column in every `two_feed` feed's mapping
 
 When the spec format gains a key, the same change adds it to the schema. The schema refuses a key

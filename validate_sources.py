@@ -61,7 +61,7 @@ def beyond_the_schema(path: pathlib.Path, spec: dict) -> list[str]:
 
     contract = spec.get('contract')
     if isinstance(contract, str) and not (path.parent / contract).is_file():
-        problems.append(f'contract: `{contract}` names no file in this repo')
+        problems.append(f'contract: `{contract}` names no file')
 
     # Conform joins a two_feed source's feeds after renaming, so the join key is a domain column.
     join_key, mapping = spec.get('join_key'), spec.get('mapping')
