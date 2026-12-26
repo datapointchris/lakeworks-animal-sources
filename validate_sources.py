@@ -94,9 +94,18 @@ def check(path: pathlib.Path) -> list[str]:
 
 
 def main() -> int:
-    specs = sorted(pathlib.Path(__file__).parent.glob('*.yml'))
+    root = pathlib.Path(__file__).parent
+    specs = sorted(root.glob('*.yml'))
     if not specs:
-        print('no source specs found', file=sys.stderr)
+        # The root also holds .yaml config files, so a .yaml file there is no evidence of a misnamed
+        # spec, and the message names the check for a deleted spec rather than guessing a cause.
+        print(
+            f'no source specs: no *.yml file in {root}\n'
+            f'A spec is one <shelter>.yml there, in the format {SCHEMA_FILE.name} declares. A .yaml file is never read.\n'
+            f"List the specs deleted from this checkout: git -C {root} log --diff-filter=D --name-only --format=%h -- ':(glob)*.yml'\n"
+            f'Restore one from the commit printed above it: git -C {root} checkout <commit>^ -- <shelter>.yml',
+            file=sys.stderr,
+        )
         return 1
 
     failed = 0
